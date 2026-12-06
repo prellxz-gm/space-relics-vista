@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Aurel Vista — a space exploration game</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: #05070f; height: 100%; overflow: hidden; }
+  body { font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif; color: #e8ecf7; display: flex; align-items: center; justify-content: center; }
+  #app { width: 1280px; height: 720px; background: radial-gradient(1200px 700px at 60% -10%, #1b2350 0%, #0a0e24 55%, #05070f 100%); display: flex; flex-direction: column; position: relative; overflow: hidden; border: 1px solid #26315a; }
+  /* ---------- top HUD ---------- */
+  #hud { height: 52px; flex: 0 0 52px; display: flex; align-items: center; gap: 14px; padding: 0 12px; background: rgba(8, 11, 26, 0.92); border-bottom: 1px solid #2c3a66; z-index: 5; }
+  .hud-block { display: flex; align-items: center; gap: 6px; font-size: 13px; white-space: nowrap; }
+  .hud-label { color: #9fb0d8; font-size: 11px; letter-spacing: 1px; }
+  #fuelBar { width: 130px; height: 12px; background: #1a2340; border: 1px solid #3a4a6b; border-radius: 6px; overflow: hidden; }
+  #fuelFill { height: 100%; background: linear-gradient(90deg, #e8a33d, #ffd97a); width: 100%; }
+  #fuelText, #daysText, #relicText, #linkText { font-weight: 700; color: #ffd97a; }
+  #nowText { color: #cfe0ff; font-weight: 600; }
+  .hud-spacer { flex: 1; }
+  .hbtn { background: #141b36; color: #dfe7ff; border: 1px solid #3a4a6b; border-radius: 6px; padding: 6px 10px; font-size: 12px; cursor: pointer; }
+  .hbtn:hover { border-color: #d8b45a; color: #ffd97a; }
+  .hbtn:disabled { opacity: 0.45; cursor: default; }
+  /* ---------- middle ---------- */
+  #middle { flex: 1; display: flex; min-height: 0; }
+  #stage { width: 880px; flex: 0 0 880px; position: relative; background: #070a18; }
+  #scene { display: block; width: 880px; height: 572px; cursor: crosshair; }
+  #viewTag { position: absolute; left: 10px; top: 8px; font-size: 11px; letter-spacing: 2px; color: #8fa3d4; background: rgba(8, 11, 26, 0.75); padding: 3px 8px; border-radius: 4px; border: 1px solid #2c3a66; pointer-events: none; }
+  #scanTag { position: absolute; left: 50%; top: 44%; transform: translate(-50%, -50%); font-size: 15px; letter-spacing: 3px; color: #9fe8ff; text-shadow: 0 0 12px #37b6ff; pointer-events: none; display: none; }
+  /* ---------- side panel ---------- */
+  #side { flex: 1; background: rgba(8, 11, 26, 0.92); border-left: 1px solid #2c3a66; padding: 12px 14px; overflow-y: auto; }
+  #sysName { font-size: 21px; color: #ffd97a; letter-spacing: 0.5px; }
+  #sysTag { font-size: 11px; color: #9fb0d8; letter-spacing: 2px; margin: 2px 0 8px; }
+  #sysDesc { font-size: 13px; line-height: 1.5; color: #d5ddf2; min-height: 58px; }
+  #sysStatus { margin: 8px 0; font-size: 13px; font-weight: 700; color: #9fe8ff; min-height: 20px; }
+  #sysRoutes { font-size: 12px; color: #b9c6e8; line-height: 1.65; margin: 6px 0 10px; }
+  #sysRoutes b { color: #e8ecf7; }
+  .sbtn { display: block; width: 100%; margin: 6px 0; padding: 10px 12px; font-size: 14px; font-weight: 700; border-radius: 8px; border: 1px solid #d8b45a; background: linear-gradient(180deg, #3a2f14, #241c08); color: #ffd97a; cursor: pointer; text-align: left; }
+  .sbtn:hover:not(:disabled) { background: linear-gradient(180deg, #54431c, #33270a); }
+  .sbtn:disabled { opacity: 0.38; cursor: default; border-color: #3a4a6b; background: #141b36; color: #8fa3d4; }
+  .sbtn.secondary { border-color: #3a4a6b; background: #141b36; color: #dfe7ff; }
+  .sbtn.secondary:hover:not(:disabled) { border-color: #d8b45a; color: #ffd97a; }
+  #slingWrap { display: flex; align-items: center; gap: 8px; margin: 10px 0 4px; font-size: 13px; color: #d5ddf2; }
+  #slingWrap input { width: 16px; height: 16px; accent-color: #d8b45a; cursor: pointer; }
+  #slingNote { font-size: 11px; color: #8fa3d4; line-height: 1.4; margin-bottom: 6px; }
+  #hint { font-size: 12px; color: #ffb35c; min-height: 16px; margin-top: 6px; }
+  #boardMini { margin-top: 8px; font-size: 12px; color: #b9c6e8; line-height: 1.6; border-top: 1px solid #2c3a66; padding-top: 8px; }
+  #boardMini b { color: #ffd97a; }
+  /* ---------- log ---------- */
+  #log { flex: 0 0 96px; height: 96px; background: rgba(8, 11, 26, 0.95); border-top: 1px solid #2c3a66; padding: 6px 12px; overflow: hidden; }
+  #logTitle { font-size: 10px; letter-spacing: 2px; color: #8fa3d4; margin-bottom: 2px; }
+  #logList { list-style: none; font-size: 12.5px; line-height: 1.55; color: #c6d2f2; }
+  #logList li b { color: #ffd97a; font-weight: 600; }
+  /* ---------- modals ---------- */
+  .modal { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(3, 5, 14, 0.72); z-index: 20; }
+  .modal.open { display: flex; }
+  .panel { width: 640px; max-width: 92%; max-height: 92%; overflow-y: auto; background: rgba(10, 14, 32, 0.97); border: 1px solid #d8b45a; border-radius: 12px; padding: 22px 26px; box-shadow: 0 0 60px rgba(0, 0, 0, 0.8); }
+  .panel h1 { font-size: 30px; color: #ffd97a; letter-spacing: 2px; }
+  .panel h2 { font-size: 20px; color: #ffd97a; margin-bottom: 8px; }
+  .panel p { font-size: 14px; line-height: 1.6; color: #d5ddf2; margin: 8px 0; }
+  .panel .foot { font-size: 12px; color: #8fa3d4; margin-top: 14px; line-height: 1.5; }
+  .mbtn { display: inline-block; margin: 10px 8px 0 0; padding: 10px 18px; font-size: 14px; font-weight: 700; border-radius: 8px; border: 1px solid #d8b45a; background: linear-gradient(180deg, #3a2f14, #241c08); color: #ffd97a; cursor: pointer; }
+  .mbtn:hover { background: linear-gradient(180deg, #54431c, #33270a); }
+  .mbtn.ghost { border-color: #3a4a6b; background: #141b36; color: #dfe7ff; }
+  /* decode glyphs */
+  #decodeGlyphs { display: flex; gap: 10px; justify-content: center; margin: 16px 0 8px; }
+  .glyph { width: 74px; height: 74px; font-size: 34px; border-radius: 12px; border: 2px solid #3a4a6b; background: #141b36; color: #e8ecf7; cursor: pointer; position: relative; }
+  .glyph small { position: absolute; right: 6px; bottom: 4px; font-size: 11px; color: #8fa3d4; }
+  .glyph:hover:not(:disabled) { border-color: #d8b45a; }
+  .glyph.flash { background: #ffd97a; color: #241c08; border-color: #fff2c4; box-shadow: 0 0 24px #ffd97a; }
+  .glyph.picked { background: #2c4a2c; border-color: #7fd67f; }
+  .glyph:disabled { opacity: 0.55; cursor: default; }
+  #decodeStatus { text-align: center; font-size: 14px; min-height: 22px; color: #9fe8ff; margin-top: 6px; }
+  #decodeProgress { text-align: center; font-size: 13px; color: #ffd97a; min-height: 18px; }
+  /* board */
+  #boardGrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 12px 0; }
+  .relic-card { border: 1px solid #3a4a6b; border-radius: 10px; padding: 10px; background: #101736; cursor: pointer; min-height: 108px; position: relative; }
+  .relic-card:hover:not(.locked) { border-color: #d8b45a; }
+  .relic-card.sel { border-color: #ffd97a; box-shadow: 0 0 0 2px #ffd97a inset; }
+  .relic-card .motif { font-size: 12px; letter-spacing: 2px; color: #9fe8ff; font-weight: 700; }
+  .relic-card .rname { font-size: 14px; font-weight: 700; color: #e8ecf7; margin: 4px 0; }
+  .relic-card .rtext { font-size: 12px; color: #b9c6e8; line-height: 1.45; }
+  .relic-card .linked { position: absolute; left: 10px; right: 10px; bottom: 8px; text-align: center; font-size: 11px; font-weight: 800; letter-spacing: 2px; color: #7fd67f; border-top: 1px solid #2c4a2c; padding-top: 5px; }
+  .relic-card.locked { opacity: 0.6; cursor: default; }
+  #boardMsg { font-size: 13px; color: #ffb35c; min-height: 18px; }
+  #boardBeats p { font-size: 13px; color: #d5ddf2; border-left: 3px solid #d8b45a; padding-left: 10px; margin: 8px 0; }
+  #boardBeats p b { color: #ffd97a; }
+  /* codex */
+  #codexList p { font-size: 13.5px; color: #d5ddf2; border-left: 3px solid #3a4a6b; padding-left: 10px; margin: 10px 0; line-height: 1.55; }
+  #codexList p b { color: #ffd97a; }
+  /* end screen */
+  #endRoute { font-size: 13.5px; color: #cfe0ff; line-height: 1.8; }
+  #endRoute b { color: #ffd97a; }
+  #endStats { font-size: 15px; color: #e8ecf7; line-height: 1.8; margin-top: 8px; }
+  #endStats b { color: #ffd97a; }
+  kbd { background: #1a2340; border: 1px solid #3a4a6b; border-bottom-width: 2px; border-radius: 4px; padding: 1px 6px; font-size: 12px; color: #ffd97a; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="hud">
+    <div class="hud-block"><span class="hud-label">FUEL</span><div id="fuelBar"><div id="fuelFill"></div></div><span id="fuelText">70 / 70</span></div>
+    <div class="hud-block"><span class="hud-label">DAYS</span><span id="daysText">14 left</span></div>
+    <div class="hud-block"><span class="hud-label">RELICS</span><span id="relicText">0 / 6</span></div>
+    <div class="hud-block"><span class="hud-label">LINKS</span><span id="linkText">0 / 3</span></div>
+    <div class="hud-block"><span class="hud-label">NOW</span><span id="nowText">Helios Gate</span></div>
+    <div class="hud-spacer"></div>
+    <button class="hbtn" id="btnMap" title="Galaxy map (M)">MAP [M]</button>
+    <button class="hbtn" id="btnBoard" title="Mystery board (B)">BOARD [B]</button>
+    <button class="hbtn" id="btnCodex" title="Codex / journal (J)">CODEX [J]</button>
+    <button class="hbtn" id="btnHelp" title="Help (H)">HELP [H]</button>
+    <button class="hbtn" id="btnSound" title="Toggle sound">SOUND</button>
+    <button class="hbtn" id="btnRestart" title="Restart (press R twice)">RESTART [R]</button>
+  </header>
+
+  <div id="middle">
+    <div id="stage">
+      <canvas id="scene" width="880" height="572"></canvas>
+      <div id="viewTag">GALAXY MAP</div>
+      <div id="scanTag">SCANNING&hellip;</div>
+    </div>
+    <aside id="side">
+      <div id="sysName">Helios Gate</div>
+      <div id="sysTag">START &middot; REFUEL</div>
+      <div id="sysDesc"></div>
+      <div id="sysStatus"></div>
+      <div id="sysRoutes"></div>
+      <button class="sbtn" id="btnTravel">TRAVEL</button>
+      <button class="sbtn secondary" id="btnRefuel">REFUEL TO FULL (+1 day)</button>
+      <button class="sbtn secondary" id="btnScan">SCAN SYSTEM</button>
+      <button class="sbtn" id="btnInvestigate">INVESTIGATE RELIC</button>
+      <button class="sbtn secondary" id="btnOpenMap">RETURN TO GALAXY MAP</button>
+      <label id="slingWrap"><input type="checkbox" id="chkSling" checked> Slingshot assist <span style="color:#8fa3d4">(near the Maw, −40% fuel)</span></label>
+      <div id="slingNote">Routes near the Maw of Aurel cost 40% less fuel while this is on. The saving shows on the TRAVEL button before you fly.</div>
+      <div id="hint"></div>
+      <div id="boardMini"></div>
+    </aside>
+  </div>
+
+  <footer id="log">
+    <div id="logTitle">EXPEDITION LOG</div>
+    <ul id="logList"></ul>
+  </footer>
+
+  <!-- title -->
+  <div class="modal open" id="modalTitle">
+    <div class="panel" style="text-align:center; width: 600px;">
+      <h1>AUREL VISTA</h1>
+      <p style="color:#9fe8ff; letter-spacing: 2px; font-size: 13px;">SIX FRAGMENTS &middot; THREE LINKS &middot; ONE SILENT THRONE</p>
+      <p>Chart the Aurel Reach. Scan nine systems, decode six relic fragments, and link the three pairs that share a motif to unseal the Silent Throne — before your fuel or your fourteen days run out.</p>
+      <p style="font-size: 13px; color: #b9c6e8;">Fly with mouse or keys <kbd>1</kbd>–<kbd>9</kbd>. <kbd>M</kbd> map &middot; <kbd>B</kbd> board &middot; <kbd>J</kbd> codex &middot; <kbd>H</kbd> help &middot; <kbd>R</kbd><kbd>R</kbd> restart. Glyphs answer to keys <kbd>1</kbd>–<kbd>6</kbd>.</p>
+      <button class="mbtn" id="btnStart">BEGIN EXPEDITION</button>
+      <div class="foot">A scene-first space exploration game. Every system is a place: arrive, and the vista opens. Scan first — the map hides what it has not seen.</div>
+    </div>
+  </div>
+
+  <!-- help -->
+  <div class="modal" id="modalHelp">
+    <div class="panel">
+      <h2>How to play</h2>
+      <p><b style="color:#ffd97a">Goal.</b> Decode all <b>6 relic fragments</b>, then link the <b>3 pairs that share a motif</b> on the mystery board. Three links unseal the Silent Throne — fly there to win.</p>
+      <p><b style="color:#ffd97a">Travel.</b> Click a system (or press <kbd>1</kbd>–<kbd>9</kbd>), then TRAVEL. Each leg costs fuel and 1 day. You start with <b>70 fuel</b> and <b>14 days</b>. Arriving at a system opens its vista.</p>
+      <p><b style="color:#ffd97a">Scan.</b> The map shows <b>UNSCANNED</b> until you arrive and scan a system. Only a scan reveals whether a relic waits there — and which motif it carries. Ember Reach hides a one-time <b>+25 fuel</b> cache; Helios Gate refuels to full for 1 extra day.</p>
+      <p><b style="color:#ffd97a">Slingshot.</b> With the assist on, routes near the Maw of Aurel cost 40% less fuel. The saving is printed on the TRAVEL button before you fly.</p>
+      <p><b style="color:#ffd97a">Decode.</b> At a relic system, INVESTIGATE: watch the glyphs flash, then repeat them (click, or keys <kbd>1</kbd>–<kbd>6</kbd>). A wrong glyph costs 1 fuel. Later relics flash longer sequences, faster.</p>
+      <p><b style="color:#ffd97a">Board.</b> Relics that share a motif belong together — each relic card shows its motif. Link two of the same motif to reveal a story beat. Three links open the Throne.</p>
+      <p><b style="color:#ffd97a">Losing.</b> Fuel hits 0 mid-route (unless you arrive at a refuel system) or the days run out (unless your final jump is Throne-bound) and the expedition ends.</p>
+      <button class="mbtn" id="btnHelpClose">CLOSE</button>
+    </div>
+  </div>
+
+  <!-- decode -->
+  <div class="modal" id="modalDecode">
+    <div class="panel" style="width: 620px; text-align: center;">
+      <h2 id="decodeTitle">Decode the fragment</h2>
+      <p id="decodeHint" style="font-size: 13px; color: #b9c6e8;">Watch the glyphs flash, then repeat them in order. Keys <kbd>1</kbd>–<kbd>6</kbd> work too. A wrong glyph costs 1 fuel.</p>
+      <div id="decodeGlyphs"></div>
+      <div id="decodeProgress"></div>
+      <div id="decodeStatus">Watch carefully&hellip;</div>
+      <button class="mbtn ghost" id="btnDecodeReplay">REPLAY SEQUENCE</button>
+      <button class="mbtn ghost" id="btnDecodeClose">LEAVE IT FOR NOW</button>
+    </div>
+  </div>
+
+  <!-- board -->
+  <div class="modal" id="modalBoard">
+    <div class="panel" style="width: 700px;">
+      <h2>Mystery board</h2>
+      <p style="font-size: 13px; color: #b9c6e8;">Link fragments that <b style="color:#ffd97a">share a motif</b>. Click one decoded relic, then another with the same motif. Three links unseal the Silent Throne.</p>
+      <div id="boardGrid"></div>
+      <div id="boardMsg"></div>
+      <div id="boardBeats"></div>
+      <button class="mbtn" id="btnBoardClose">CLOSE BOARD</button>
+    </div>
+  </div>
+
+  <!-- codex -->
+  <div class="modal" id="modalCodex">
+    <div class="panel">
+      <h2>Expedition codex</h2>
+      <p style="font-size: 13px; color: #b9c6e8;">Everything the expedition has uncovered — story beats and decoded relics, kept for the whole run.</p>
+      <div id="codexList"></div>
+      <button class="mbtn" id="btnCodexClose">CLOSE CODEX</button>
+    </div>
+  </div>
+
+  <!-- end -->
+  <div class="modal" id="modalEnd">
+    <div class="panel" style="width: 660px;">
+      <div style="font-size: 44px; color: #ffd97a; text-align: center; text-shadow: 0 0 26px #ffd97a; line-height: 1;">✦</div>
+      <h2 id="endTitle">The Throne opens</h2>
+      <div id="endRoute"></div>
+      <div id="endStats"></div>
+      <p id="endStory" style="font-style: italic; color: #cfe0ff;"></p>
+      <button class="mbtn" id="btnAgain">TRY AGAIN</button>
+    </div>
+  </div>
+</div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
